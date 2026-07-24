@@ -1,0 +1,863 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>لعبة تخمين مسيرة اللاعبين والمدربين</title>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-black: #0d0914;
+            --card-black: #181124;
+            --purple-main: #7c3aed;
+            --purple-light: #9333ea;
+            --purple-glow: rgba(124, 58, 237, 0.4);
+            --yellow-main: #fbbf24;
+            --yellow-glow: rgba(251, 191, 36, 0.5);
+            --red-main: #ef4444;
+            --red-glow: rgba(239, 68, 68, 0.4);
+            --text-light: #f3f4f6;
+            --text-muted: #9ca3af;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Cairo', sans-serif;
+            user-select: none;
+        }
+
+        body {
+            background-color: var(--bg-black);
+            color: var(--text-light);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow-x: hidden;
+            background-image: 
+                radial-gradient(circle at 15% 15%, rgba(124, 58, 237, 0.15) 0%, transparent 40%),
+                radial-gradient(circle at 85% 85%, rgba(251, 191, 36, 0.1) 0%, transparent 40%);
+        }
+
+        .screen {
+            display: none;
+            width: 100%;
+            max-width: 900px;
+            padding: 2rem;
+            animation: fadeIn 0.4s ease-out forwards;
+        }
+
+        .screen.active {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(15px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Titles & Cards */
+        .game-card {
+            background: var(--card-black);
+            border: 2px solid var(--purple-main);
+            border-radius: 24px;
+            padding: 2.5rem;
+            width: 100%;
+            text-align: center;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5), 0 0 20px var(--purple-glow);
+            position: relative;
+        }
+
+        .title-main {
+            font-size: 2.8rem;
+            font-weight: 900;
+            color: var(--yellow-main);
+            text-shadow: 0 0 15px var(--yellow-glow);
+            margin-bottom: 1.5rem;
+            letter-spacing: -0.5px;
+        }
+
+        .subtitle {
+            font-size: 1.2rem;
+            color: var(--text-muted);
+            margin-bottom: 2rem;
+        }
+
+        /* Buttons & Inputs */
+        .btn {
+            background: linear-gradient(135deg, var(--purple-main), var(--purple-light));
+            color: white;
+            border: none;
+            padding: 1rem 2.5rem;
+            font-size: 1.3rem;
+            font-weight: 700;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+            box-shadow: 0 4px 15px var(--purple-glow);
+            outline: none;
+            margin: 0.5rem;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+        }
+
+        .btn:hover {
+            transform: translateY(-3px) scale(1.02);
+            box-shadow: 0 8px 25px var(--purple-glow);
+            background: linear-gradient(135deg, var(--purple-light), #a855f7);
+        }
+
+        .btn:active {
+            transform: translateY(1px) scale(0.98);
+        }
+
+        .btn-yellow {
+            background: linear-gradient(135deg, #f59e0b, var(--yellow-main));
+            color: #000;
+            box-shadow: 0 4px 15px var(--yellow-glow);
+        }
+
+        .btn-yellow:hover {
+            background: linear-gradient(135deg, var(--yellow-main), #fef08a);
+            box-shadow: 0 8px 25px var(--yellow-glow);
+        }
+
+        .option-btn {
+            grid-column: span 1;
+            width: 100%;
+            padding: 1.2rem 1rem;
+            font-size: 1.15rem;
+            border-radius: 16px;
+            background: rgba(255, 255, 255, 0.05);
+            border: 2px solid rgba(124, 58, 237, 0.3);
+            color: white;
+            text-align: center;
+            white-space: normal;
+            line-height: 1.3;
+        }
+
+        .option-btn:hover {
+            border-color: var(--yellow-main);
+            background: rgba(251, 191, 36, 0.1);
+        }
+
+        /* Form Inputs */
+        .input-group {
+            margin-bottom: 1.5rem;
+            text-align: right;
+            width: 100%;
+        }
+
+        .input-group label {
+            display: block;
+            margin-bottom: 0.5rem;
+            color: var(--yellow-main);
+            font-weight: 600;
+            font-size: 1.1rem;
+        }
+
+        .input-field {
+            width: 100%;
+            padding: 0.8rem 1.2rem;
+            border-radius: 12px;
+            background: rgba(255, 255, 255, 0.07);
+            border: 2px solid rgba(124, 58, 237, 0.4);
+            color: white;
+            font-size: 1.1rem;
+            outline: none;
+            transition: border-color 0.3s;
+        }
+
+        .input-field:focus {
+            border-color: var(--yellow-main);
+            box-shadow: 0 0 10px var(--yellow-glow);
+        }
+
+        /* Selection Grid */
+        .grid-select {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 1rem;
+            margin: 1.5rem 0;
+            width: 100%;
+        }
+
+        .select-card {
+            background: rgba(255, 255, 255, 0.04);
+            border: 2px solid rgba(255, 255, 255, 0.1);
+            border-radius: 16px;
+            padding: 1.5rem;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-size: 1.5rem;
+            font-weight: 700;
+        }
+
+        .select-card:hover, .select-card.selected {
+            border-color: var(--yellow-main);
+            background: rgba(251, 191, 36, 0.15);
+            color: var(--yellow-main);
+            transform: scale(1.03);
+        }
+
+        /* Players Dashboard (In Game) */
+        .scoreboard {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+            gap: 1rem;
+            width: 100%;
+            margin-bottom: 1.5rem;
+        }
+
+        .player-card {
+            background: rgba(255, 255, 255, 0.04);
+            border: 2px solid rgba(255, 255, 255, 0.1);
+            border-radius: 16px;
+            padding: 1rem 0.5rem;
+            text-align: center;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .player-card.active-turn {
+            border-color: var(--yellow-main);
+            background: linear-gradient(180deg, rgba(251, 191, 36, 0.2), rgba(124, 58, 237, 0.2));
+            box-shadow: 0 0 20px var(--yellow-glow);
+            transform: translateY(-5px) scale(1.05);
+            animation: pulseActive 1.5s infinite alternate;
+        }
+
+        @keyframes pulseActive {
+            from { box-shadow: 0 0 10px var(--yellow-glow); }
+            to { box-shadow: 0 0 25px var(--yellow-glow), 0 0 10px var(--purple-glow); }
+        }
+
+        .player-card.wrong-flash {
+            animation: shakeError 0.5s ease-in-out;
+            border-color: var(--red-main) !important;
+            box-shadow: 0 0 20px var(--red-glow) !important;
+        }
+
+        @keyframes shakeError {
+            0%, 100% { transform: translateX(0); }
+            20%, 60% { transform: translateX(-8px); }
+            40%, 80% { transform: translateX(8px); }
+        }
+
+        .player-name {
+            font-size: 1.1rem;
+            font-weight: 700;
+            color: var(--text-light);
+            margin-bottom: 0.3rem;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .player-score {
+            font-size: 1.8rem;
+            font-weight: 900;
+            color: var(--yellow-main);
+        }
+
+        .turn-badge {
+            display: none;
+            font-size: 0.75rem;
+            background: var(--yellow-main);
+            color: #000;
+            font-weight: 800;
+            padding: 2px 8px;
+            border-radius: 10px;
+            margin-top: 4px;
+        }
+
+        .player-card.active-turn .turn-badge {
+            display: inline-block;
+        }
+
+        /* Question Box */
+        .question-box {
+            background: rgba(0, 0, 0, 0.4);
+            border: 2px dashed var(--purple-main);
+            border-radius: 20px;
+            padding: 1.5rem;
+            margin-bottom: 1.5rem;
+            width: 100%;
+        }
+
+        .question-category {
+            display: inline-block;
+            background: var(--purple-main);
+            color: white;
+            padding: 4px 12px;
+            border-radius: 12px;
+            font-size: 0.9rem;
+            font-weight: 700;
+            margin-bottom: 1rem;
+        }
+
+        .career-path {
+            font-size: 1.3rem;
+            font-weight: 700;
+            line-height: 1.8;
+            color: #fff;
+            direction: ltr;
+            text-align: center;
+        }
+
+        .arrow-icon {
+            color: var(--yellow-main);
+            margin: 0 6px;
+            display: inline-block;
+        }
+
+        /* Options Grid */
+        .options-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 1rem;
+            width: 100%;
+        }
+
+        /* Celebration Screen */
+        .winner-title {
+            font-size: 3rem;
+            color: var(--yellow-main);
+            text-shadow: 0 0 20px var(--yellow-glow);
+            margin-bottom: 1rem;
+            animation: bounce 1s infinite alternate;
+        }
+
+        @keyframes bounce {
+            from { transform: translateY(0); }
+            to { transform: translateY(-10px); }
+        }
+
+        .confetti-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            pointer-events: none;
+            z-index: 99;
+        }
+
+        /* Target Score Display */
+        .target-score-badge {
+            position: absolute;
+            top: 15px;
+            left: 20px;
+            background: rgba(124, 58, 237, 0.3);
+            border: 1px solid var(--purple-main);
+            padding: 4px 12px;
+            border-radius: 12px;
+            font-size: 0.85rem;
+            color: var(--yellow-main);
+        }
+
+        @media (max-width: 600px) {
+            .options-grid { grid-template-columns: 1fr; }
+            .title-main { font-size: 2rem; }
+            .grid-select { grid-template-columns: repeat(3, 1fr); }
+            .career-path { font-size: 1.1rem; }
+        }
+    </style>
+</head>
+<body>
+
+    <canvas id="confetti" class="confetti-canvas"></canvas>
+
+    <!-- SCREEN 1: Welcome -->
+    <div id="screen-welcome" class="screen active">
+        <div class="game-card">
+            <h1 class="title-main">🎮 تخمين مسيرة الأساطير</h1>
+            <p class="subtitle">تحدى أصدقاءك في معرفة مسيرات اللاعبين والمدربين العالمية!</p>
+            <button class="btn btn-yellow" onclick="goToScreen('screen-target')">ابدأ اللعب الآن 🚀</button>
+        </div>
+    </div>
+
+    <!-- SCREEN 2: Target Score Selection -->
+    <div id="screen-target" class="screen">
+        <div class="game-card">
+            <h2 class="title-main">🎯 حدد هدف الفوز</h2>
+            <p class="subtitle">اللاعب الذي يصل إلى هذا السكور أولاً هو الفائز!</p>
+            
+            <div class="grid-select">
+                <div class="select-card selected" onclick="selectTargetScore(3, this)">3 نقاط</div>
+                <div class="select-card" onclick="selectTargetScore(5, this)">5 نقاط</div>
+                <div class="select-card" onclick="selectTargetScore(10, this)">10 نقاط</div>
+            </div>
+
+            <div class="input-group" style="margin-top: 1.5rem;">
+                <label>أو اكتب سكور مخصص:</label>
+                <input type="number" id="custom-target" class="input-field" placeholder="مثال: 7" min="1" max="50" oninput="setCustomTarget(this.value)">
+            </div>
+
+            <button class="btn" onclick="goToScreen('screen-players-count')">التالي ➔</button>
+        </div>
+    </div>
+
+    <!-- SCREEN 3: Player Count Selection -->
+    <div id="screen-players-count" class="screen">
+        <div class="game-card">
+            <h2 class="title-main">👥 عدد اللاعبين</h2>
+            <p class="subtitle">كم شخص سيشارك في هذه التحدي؟</p>
+
+            <div class="grid-select">
+                <div class="select-card selected" onclick="selectPlayerCount(2, this)">لاعبين 👬</div>
+                <div class="select-card" onclick="selectPlayerCount(3, this)">3 لاعبين 👪</div>
+                <div class="select-card" onclick="selectPlayerCount(4, this)">4 لاعبين 👨‍👩‍👧‍👦</div>
+            </div>
+
+            <button class="btn" onclick="setupNamesInputs()">التالي ➔</button>
+        </div>
+    </div>
+
+    <!-- SCREEN 4: Player Names Input -->
+    <div id="screen-names" class="screen">
+        <div class="game-card">
+            <h2 class="title-main">✍️ أسماء المتنافسين</h2>
+            <p class="subtitle">أدخل أسماء اللاعبين المشاركين</p>
+
+            <div id="names-container" style="width: 100%; margin-bottom: 1.5rem;">
+                <!-- Dynamic inputs will be inserted here -->
+            </div>
+
+            <button class="btn btn-yellow" onclick="startGame()">انطلاق التحدي ⚽</button>
+        </div>
+    </div>
+
+    <!-- SCREEN 5: Main Gameplay -->
+    <div id="screen-game" class="screen">
+        <div class="game-card" style="padding: 1.5rem;">
+            <div class="target-score-badge">الهدف: <span id="display-target-score">5</span> نقاط</div>
+            
+            <!-- Scoreboard -->
+            <div id="scoreboard" class="scoreboard">
+                <!-- Players score cards generated dynamically -->
+            </div>
+
+            <!-- Question Area -->
+            <div class="question-box">
+                <span id="question-cat" class="question-category">مسيرة لاعب 🏃‍♂️</span>
+                <div id="career-path" class="career-path">
+                    <!-- Career path string -->
+                </div>
+            </div>
+
+            <!-- Answer Options -->
+            <div id="options-grid" class="options-grid">
+                <!-- 4 Option buttons -->
+            </div>
+        </div>
+    </div>
+
+    <!-- SCREEN 6: Winner Celebration -->
+    <div id="screen-winner" class="screen">
+        <div class="game-card">
+            <h1 class="winner-title">🏆 بطل التحدي 🏆</h1>
+            <h2 id="winner-name" style="font-size: 2.5rem; color: #fff; margin-bottom: 1rem;">اللاعب الأول</h2>
+            <p style="font-size: 1.3rem; color: var(--text-muted); margin-bottom: 2rem;">
+                تمكن من الوصول للسكور المطلوب (<span id="final-score">5</span> نقاط) بنجاح! 🎉
+            </p>
+            <button class="btn btn-yellow" onclick="resetGame()">لعب دور جديد 🔄</button>
+        </div>
+    </div>
+
+    <script>
+        // Data Questions
+        const rawQuestions = [
+            // Players
+            { path: "باريس سان جيرمان ➔ برشلونة ➔ إيه سي ميلان ➔ فلامينغو ➔ أتلتيكو مينيرو ➔ كيرتارو ➔ فلومينينسي", ans: "رونالدينيو (Ronaldinho)", cat: "مسيرة لاعب 🏃‍♂️" },
+            { path: "مالمو ➔ أياكس ➔ يوفنتوس ➔ إنتر ميلان ➔ برشلونة ➔ إيه سي ميلان ➔ باريس سان جيرمان ➔ مانشستر يونايتد ➔ لوس أنجلوس جالاكسي ➔ إيه سي ميلان", ans: "زلاتان إبراهيموفيتش (Zlatan Ibrahimović)", cat: "مسيرة لاعب 🏃‍♂️" },
+            { path: "وست هام ➔ تشيلسي ➔ مانشستر سيتي ➔ نيويورك سيتي", ans: "فرانك لامبارد (Frank Lampard)", cat: "مسيرة لاعب 🏃‍♂️" },
+            { path: "كروزيرو ➔ إيندهوفن ➔ برشلونة ➔ إنتر ميلان ➔ ريال مدريد ➔ إيه سي ميلان ➔ كورينثيانز", ans: "رونالدو الناظرة (Ronaldo Nazário)", cat: "مسيرة لاعب 🏃‍♂️" },
+            { path: "ريفر بليت ➔ موناكو ➔ إشبيلية ➔ أرسنال ➔ ريال مدريد ➔ أتلتيكو مدريد ➔ بنفيكا", ans: "خوسيه أنطونيو رييس (José Antonio Reyes)", cat: "مسيرة لاعب 🏃‍♂️" },
+            { path: "أتلتيكو مدريد ➔ ليفربول ➔ تشيلسي ➔ إيه سي ميلان ➔ أتلتيكو مدريد ➔ ساغان توسو", ans: "فرناندو توريس (Fernando Torres)", cat: "مسيرة لاعب 🏃‍♂️" },
+            { path: "لشبونة ➔ برشلونة ➔ ريال مدريد ➔ إنتر ميلان", ans: "لويس فيغو (Luís Figo)", cat: "مسيرة لاعب 🏃‍♂️" },
+            { path: "سانتوس ➔ باريس سان جيرمان ➔ برشلونة ➔ باريس سان جيرمان ➔ الهلال", ans: "نيمار جونيور (Neymar Jr.)", cat: "مسيرة لاعب 🏃‍♂️" },
+            { path: "ستاندارد لييج ➔ بنفيكا ➔ زينيت ➔ تيانجين تيدا ➔ بروسيا دورتموند ➔ أتلتيكو مدريد ➔ مارسيليا ➔ كروزيرو", ans: "أكسيل فيتسل (Axel Witsel)", cat: "مسيرة لاعب 🏃‍♂️" },
+            { path: "نيس ➔ بوردو ➔ يوفنتوس ➔ ريال مدريد", ans: "زين الدين زيدان (Zinedine Zidane)", cat: "مسيرة لاعب 🏃‍♂️" },
+            { path: "ريفر بليت ➔ كورينثيانز ➔ وست هام ➔ مانشستر يونايتد ➔ مانشستر سيتي ➔ يوفنتوس ➔ بوكا جونيورز ➔ شينغهاي شينوا", ans: "كارلوس تيفيز (Carlos Tevez)", cat: "مسيرة لاعب 🏃‍♂️" },
+            { path: "بوفالورا ➔ مالينا ديسينزانو ➔ بريشيا ➔ إنتر ميلان ➔ ريجينا ➔ إنتر ميلان ➔ إيه سي ميلان ➔ يوفنتوس ➔ نيويورك سيتي", ans: "أندريا بيرلو (Andrea Pirlo)", cat: "مسيرة لاعب 🏃‍♂️" },
+            { path: "موناكو ➔ أرسنال ➔ برشلونة ➔ نيويورك ريد بولز ➔ أرسنال", ans: "تييري هنري (Thierry Henry)", cat: "مسيرة لاعب 🏃‍♂️" },
+            { path: "ليل ➔ تشيلسي ➔ ريال مدريد", ans: "إيدين هازارد (Edin Hazard)", cat: "مسيرة لاعب 🏃‍♂️" },
+            { path: "بازل ➔ تشيلسي ➔ فيورنتينا ➔ روما ➔ ليفربول", ans: "محمد صلاح (Mohamed Salah)", cat: "مسيرة لاعب 🏃‍♂️" },
+            { path: "كالياري ➔ إيه سي ميلان ➔ أتليتكو مدريد ➔ إسبانيول ➔ باليرمو ➔ أتالانتا", ans: "ديميتريو ألبرتيني (Demetrio Albertini)", cat: "مسيرة لاعب 🏃‍♂️" },
+            { path: "سبورتينغ لشبونة ➔ مانشستر يونايتد ➔ ريال مدريد ➔ يوفنتوس ➔ النصر", ans: "كريستيانو رونالدو (Cristiano Ronaldo)", cat: "مسيرة لاعب 🏃‍♂️" },
+            { path: "أياكس ➔ ريال مدريد ➔ إنتر ميلان ➔ غلاطة سراي ➔ نيس ➔ الغرافة ➔ أوتريخت", ans: "وسلي شنايدر (Wesley Sneijder)", cat: "مسيرة لاعب 🏃‍♂️" },
+            { path: "دينامو زغرب ➔ توتنهام ➔ ريال مدريد", ans: "لوكا مودريتش (Luka Modrić)", cat: "مسيرة لاعب 🏃‍♂️" },
+            { path: "إيفرتون ➔ مانشستر يونايتد ➔ إيفرتون ➔ دي سي يونايتد ➔ ديربي كاونتي", ans: "واين روني (Wayne Rooney)", cat: "مسيرة لاعب 🏃‍♂️" },
+            { path: "باتشي ➔ خيتافي ➔ فياريال ➔ أتلتيكو مدريد ➔ ليفربول ➔ نيويورك كوزموس", ans: "ماركوس سينا (Marcos Senna)", cat: "مسيرة لاعب 🏃‍♂️" },
+            { path: "كروزيرو ➔ موناكو ➔ إنتر ميلان ➔ أثينا ➔ ساو باولو", ans: "مايكون (Maicon)", cat: "مسيرة لاعب 🏃‍♂️" },
+            { path: "أياكس ➔ أرسنال ➔ برشلونة ➔ تشيلسي", ans: "إيمانويل بيتي (Emmanuel Petit)", cat: "مسيرة لاعب 🏃‍♂️" },
+            { path: "كاشيما أنتلرز ➔ بازل ➔ ماينز ➔ نيوكاسل يونايتد ➔ هانوفر ➔ يوكوهاما", ans: "يوشينوري موتو (Yoshinori Muto)", cat: "مسيرة لاعب 🏃‍♂️" },
+            { path: "نيس ➔ بوردو ➔ جينك ➔ تشيلسي ➔ أتلتيكو مدريد ➔ ريال مدريد", ans: "تيبو كورتوا (Thibaut Courtois)", cat: "مسيرة لاعب 🏃‍♂️" },
+            { path: "بارنسلي ➔ مانشستر سيتي ➔ إيفرتون ➔ مانشستر سيتي", ans: "جون ستونز (John Stones)", cat: "مسيرة لاعب 🏃‍♂️" },
+            { path: "دينامو موسكو ➔ شاختار دونيتسك ➔ أنجي ماخاتشكالا ➔ تشيلسي ➔ أرسنال ➔ كورينثيانز ➔ فولهام", ans: "ويليان (Willian)", cat: "مسيرة لاعب 🏃‍♂️" },
+            { path: "كولن ➔ بايرن ميونخ ➔ كولن ➔ أرسنال ➔ إنتر ميلان ➔ أثينا ➔ فيسيل كوبه ➔ غورسنيك زابجه", ans: "لوكاس بودولسكي (Lukas Podolski)", cat: "مسيرة لاعب 🏃‍♂️" },
+            { path: "شتوتغارت ➔ ريال مدريد ➔ يوفنتوس ➔ هيرتا برلين", ans: "سامي خضيرة (Sami Khedira)", cat: "مسيرة لاعب 🏃‍♂️" },
+            { path: "ساو باولو ➔ إيه سي ميلان ➔ ريال مدريد ➔ إيه سي ميلان ➔ ساو باولو ➔ أورلاندو سيتي", ans: "ريكاردو كاكا (Kaká)", cat: "مسيرة لاعب 🏃‍♂️" },
+            { path: "جينك ➔ تشيلسي ➔ فيردر بريمن ➔ ولفسبورغ ➔ مانشستر سيتي", ans: "كيفين دي بروين (Kevin De Bruyne)", cat: "مسيرة لاعب 🏃‍♂️" },
+            { path: "سوسيداد ➔ ليفربول ➔ ريال مدريد ➔ بايرن ميونخ", ans: "تشابي ألونسو (Xabi Alonso)", cat: "مسيرة لاعب 🏃‍♂️" },
+            { path: "بارتيزان بلجراد ➔ فيورنتينا ➔ مانشستر سيتي ➔ إنتر ميلان ➔ روما ➔ لاتسيو", ans: "ألكسندر كولاروف (Aleksandar Kolarov)", cat: "مسيرة لاعب 🏃‍♂️" },
+            { path: "بنفيكا ➔ تشيلسي ➔ باريس سان جيرمان ➔ تشيلسي ➔ أرسنال ➔ فلامينغو", ans: "دافيد لويز (David Luiz)", cat: "مسيرة لاعب 🏃‍♂️" },
+            { path: "ريفر بليت ➔ بورتو ➔ أتلتيكو مدريد ➔ موناكو ➔ مانشستر يونايتد ➔ تشيلسي ➔ غلاطة سراي ➔ رايو فاليكانو", ans: "راداميل فالكاو (Radamel Falcao)", cat: "مسيرة لاعب 🏃‍♂️" },
+            { path: "فيورنتينا ➔ يوفنتوس ➔ إيه سي ميلان ➔ إنتر ميلان ➔ بريشيا ➔ بولونيا", ans: "روبرتو باجو (Roberto Baggio)", cat: "مسيرة لاعب 🏃‍♂️" },
+            { path: "أياكس ➔ ليفربول ➔ برشلونة ➔ أتلتيكو مدريد ➔ ناسيونال ➔ جريميو ➔ إنتر ميامي", ans: "لويس سواريز (Luis Suárez)", cat: "مسيرة لاعب 🏃‍♂️" },
+            { path: "مالينا ➔ أتالانتا ➔ يوفنتوس ➔ أتلتيكو مدريد ➔ إنتر ميلان ➔ موناكو ➔ فيورنتينا", ans: "كريستيان فييري (Christian Vieri)", cat: "مسيرة لاعب 🏃‍♂️" },
+            { path: "باتشي كولومبوس ➔ ويغان أثلتيك ➔ توتنهام ➔ ستوك سيتي ➔ هانوفر", ans: "جوف كاميرون (Geoff Cameron)", cat: "مسيرة لاعب 🏃‍♂️" },
+            { path: "نانت ➔ مارسيليا ➔ سيلتا فيغو ➔ ريال مدريد ➔ تشيلسي ➔ باريس سان جيرمان", ans: "كلود ماكيليلي (Claude Makélélé)", cat: "مسيرة لاعب 🏃‍♂️" },
+            { path: "أياكس ➔ سامبدوريا ➔ ريال مدريد ➔ إنتر ميلان ➔ إيه سي ميلان ➔ بوتافوغو", ans: "كلارنس سيدورف (Clarence Seedorf)", cat: "مسيرة لاعب 🏃‍♂️" },
+            { path: "أودينيزي ➔ إسبانيول ➔ ديبورتيفو لاكورونيا ➔ موناكو ➔ فياريال ➔ باناثينايكوس", ans: "خوان كابيدفيلا (Joan Capdevila)", cat: "مسيرة لاعب 🏃‍♂️" },
+            { path: "إف سي توينتي ➔ أياكس ➔ ليفربول ➔ هوفنهايم ➔ بيشكتاش ➔ كاسيمباشا ➔ جيلينجهام", ans: "ريان بابل (Ryan Babel)", cat: "مسيرة لاعب 🏃‍♂️" },
+            { path: "ليل ➔ باريس سان جيرمان ➔ أرسنال ➔ روما ➔ خيتافي ➔ ترابزون سبور ➔ أريس سالونيكا", ans: "جيرفينيو (Gervinho)", cat: "مسيرة لاعب 🏃‍♂️" },
+            { path: "سبورتنغ لشبونة ➔ بورتو ➔ إشبيلية ➔ إنتر ميلان ➔ بيشكتاش ➔ أهلي دبي ➔ قاسم باشا", ans: "ريكاردو كواريسما (Ricardo Quaresma)", cat: "مسيرة لاعب 🏃‍♂️" },
+            { path: "روزاريو سنترال ➔ بنفيكا ➔ ريال مدريد ➔ مانشستر يونايتد ➔ باريس سان جيرمان ➔ يوفنتوس ➔ بنفيكا", ans: "أنخيل دي ماريا (Ángel Di María)", cat: "مسيرة لاعب 🏃‍♂️" },
+            { path: "بارما ➔ يوفنتوس ➔ باريس سان جيرمان ➔ يوفنتوس ➔ بارما", ans: "جيانلويجي بوفون (Gianluigi Buffon)", cat: "مسيرة لاعب 🏃‍♂️" },
+            { path: "غواراني ➔ أندرلخت ➔ بارما ➔ إنتر ميلان ➔ نيوقاسل ➔ فلومينينسي ➔ تيغري", ans: "فاوستينو أسباديا (Faustino Asprilla)", cat: "مسيرة لاعب 🏃‍♂️" },
+            { path: "جينت ➔ ستاندارد لييج ➔ أرسنال ➔ إيفرتون ➔ ريال بيتيس ➔ ملبورن سيتي ➔ رايو فاليكانو", ans: "سيباستيان بوكونيولي (Sébastien Pocognoli)", cat: "مسيرة لاعب 🏃‍♂️" },
+            { path: "نانت ➔ إسبانيول ➔ بوردو ➔ فياريال ➔ ألميريا ➔ كاشيوا ريسول ➔ أولمبياكوس ➔ أيل ليماسول", ans: "كالو أوتشي (Kalu Uche)", cat: "مسيرة لاعب 🏃‍♂️" },
+
+            // Managers
+            { path: "بورتو ➔ تشيلسي ➔ إنتر ميلان ➔ ريال مدريد ➔ تشيلسي ➔ مانشستر يونايتد ➔ توتنهام ➔ روما ➔ فنربخشة", ans: "جوزيه مورينيو (José Mourinho)", cat: "مسيرة مدرب 👔" },
+            { path: "برشلونة B ➔ برشلونة ➔ بايرن ميونخ ➔ مانشستر سيتي", ans: "بيب غوارديولا (Pep Guardiola)", cat: "مسيرة مدرب 👔" },
+            { path: "ماينز ➔ بوروسيا دورتموند ➔ ليفربول", ans: "يورغن كلوب (Jürgen Klopp)", cat: "مسيرة مدرب 👔" },
+            { path: "ريجينا ➔ بارما ➔ يوفنتوس ➔ إيه سي ميلان ➔ تشيلسي ➔ باريس سان جيرمان ➔ ريال مدريد ➔ بايرن ميونخ ➔ إيفرتون ➔ ريال مدريد", ans: "كارلو أنشيلوتي (Carlo Ancelotti)", cat: "مسيرة مدرب 👔" },
+            { path: "إسبانيول ➔ ساوتهامبتون ➔ توتنهام ➔ باريس سان جيرمان ➔ تشيلسي", ans: "ماوريسيو بوكيتينو (Mauricio Pochettino)", cat: "مسيرة مدرب 👔" },
+            { path: "ألميريا ➔ فالنسيا ➔ سبارتاك موسكو ➔ إشبيلية ➔ باريس سان جيرمان ➔ أرسنال ➔ فياريال ➔ أستون فيلا", ans: "أوناي إيمري (Unai Emery)", cat: "مسيرة مدرب 👔" },
+            { path: "أتلتيكو مدريد B ➔ راسينغ سانتاندير ➔ أتلتيكو مدريد ➔ الأهلي الإماراتي ➔ كاتانيا ➔ راسينغ كلوب ➔ أتلتيكو مدريد", ans: "دييغو سيميوني (Diego Simeone)", cat: "مسيرة مدرب 👔" },
+            { path: "كالياري ➔ يوفنتوس ➔ إيه سي ميلان ➔ ريال مدريد ➔ روما ➔ يوفنتوس ➔ منتخب إنجلترا ➔ جيانغسو سونينغ", ans: "فابيو كابيلو (Fabio Capello)", cat: "مسيرة مدرب 👔" },
+            { path: "أياكس ➔ برشلونة ➔ أياكس ➔ إيه سي ميلان ➔ برشلونة ➔ AZ ألكمار ➔ بايرن ميونخ ➔ منتخب هولندا ➔ مانشستر يونايتد", ans: "لويس فان خال (Louis van Gaal)", cat: "مسيرة مدرب 👔" },
+            { path: "أريزو ➔ باري ➔ أتالانتا ➔ سيينا ➔ يوفنتوس ➔ منتخب إيطاليا ➔ تشيلسي ➔ إنتر ميلان ➔ توتنهام ➔ نابولي", ans: "أنطونيو كونتي (Antonio Conte)", cat: "مسيرة مدرب 👔" },
+            { path: "برشلونة كاستيا ➔ ريال مدريد كاستيا ➔ منتخب إسبانيا ➔ ريال مدريد ➔ بشكتاش ➔ منتخب إسبانيا", ans: "فيسنتي ديل بوسكي (Vicente del Bosque)", cat: "مسيرة مدرب 👔" },
+            { path: "منتخب إسبانيا تحت 19 ➔ منتخب إسبانيا تحت 21 ➔ بورتو ➔ منتخب إسبانيا ➔ ريال مدريد ➔ إشبيلية ➔ وولفرهامبتون ➔ وست هام", ans: "خولين لوبيتيغي (Julen Lopetegui)", cat: "مسيرة مدرب 👔" },
+            { path: "إيفرتون ➔ مانشستر يونايتد ➔ ريال سوسيداد ➔ سندرلاند ➔ وست هام ➔ إيفرتون ➔ وست هام", ans: "ديفيد مويس (David Moyes)", cat: "مسيرة مدرب 👔" },
+            { path: "كالياري ➔ فيورنتينا ➔ فالنسيا ➔ أتلتيكو مدريد ➔ بارما ➔ تشيلسي ➔ يوفنتوس ➔ روما ➔ إنتر ميلان ➔ ليستر سيتي ➔ نانت ➔ فولهام", ans: "كلاوديو رانييري (Claudio Ranieri)", cat: "مسيرة مدرب 👔" },
+            { path: "إمبولي ➔ نابولي ➔ تشيلسي ➔ يوفنتوس ➔ لاتسيو", ans: "ماوريزيو ساري (Maurizio Sarri)", cat: "مسيرة مدرب 👔" },
+            { path: "نانسي ➔ سانت إتيان ➔ موناكو ➔ ناغويا غرامبوس ➔ أرسنال", ans: "أرسين فيينغر (Arsène Wenger)", cat: "مسيرة مدرب 👔" },
+            { path: "أياكس ➔ إنتر ميلان ➔ كريستال بالاس ➔ أتلانتا يونايتد ➔ منتخب هولندا", ans: "فرانك دي بور (Frank de Boer)", cat: "مسيرة مدرب 👔" },
+            { path: "كولن ➔ سانك بولي ➔ بروسيا دورتموند ➔ بايرن ميونخ ➔ منتخب سويسرا ➔ لاتسيو", ans: "أتمار هيتسفيلد (Ottmar Hitzfeld)", cat: "مسيرة مدرب 👔" },
+            { path: "ليل ➔ روما ➔ النصر ➔ مارسيليا ➔ ليون ➔ نيس", ans: "رودي غارسيا (Rudi Garcia)", cat: "مسيرة مدرب 👔" },
+            { path: "أياكس ➔ بنفيكا ➔ فيورنتينا ➔ إيه سي ميلان ➔ غلاطة سراي ➔ منتخب تركيا", ans: "فاتح تريم (Fatih Terim)", cat: "مسيرة مدرب 👔" },
+            { path: "ماينز ➔ بوروسيا دورتموند ➔ باريس سان جيرمان ➔ تشيلسي ➔ بايرن ميونخ", ans: "توماس توخيل (Thomas Tuchel)", cat: "مسيرة مدرب 👔" },
+            { path: "غريميو ➔ بالميراس ➔ منتخب البرازيل ➔ البرتغال ➔ تشيلسي ➔ بالميراس ➔ غوانغجو إيفرغراند", ans: "لويز فيليبي سكولاري (Luiz Felipe Scolari)", cat: "مسيرة مدرب 👔" },
+            { path: "أياكس ➔ بايرن ميونخ B ➔ أوتريخت ➔ أياكس ➔ مانشستر يونايتد", ans: "إريك تن هاغ (Erik ten Hag)", cat: "مسيرة مدرب 👔" },
+            { path: "لاتسيو ➔ الإنتر ➔ مانشستر سيتي ➔ غلاطة سراي ➔ منتخب إيطاليا ➔ المنتخب السعودي", ans: "روبرتو مانشيني (Roberto Mancini)", cat: "مسيرة مدرب 👔" },
+            { path: "بورتو ➔ تشيلسي ➔ توتنهام ➔ زينيت ➔ مارسيليا", ans: "أندريه فيلاش-بواش (André Villas-Boas)", cat: "مسيرة مدرب 👔" },
+            { path: "أبردين ➔ مانشستر يونايتد", ans: "أليكس فيرغسون (Alex Ferguson)", cat: "مسيرة مدرب 👔" },
+            { path: "فيتيس آرهنيم ➔ ساوثهامبتون ➔ إيفرتون ➔ منتخب هولندا ➔ برشلونة", ans: "رونالد كومان (Ronald Koeman)", cat: "مسيرة مدرب 👔" },
+            { path: "ريفر بليت ➔ أطلس ➔ إسبانيول ➔ أتلتيك بيلباو ➔ المكسيك ➔ تشيلي ➔ مارسيليا ➔ ليدز يونايتد ➔ أوروغواي", ans: "مارسيلو بيلسا (Marcelo Bielsa)", cat: "مسيرة مدرب 👔" },
+            { path: "فييربيسي ➔ كروتوني ➔ بولونيا ➔ لاتسيو ➔ إنتر ميلان", ans: "سيموني إنزاغي (Simone Inzaghi)", cat: "مسيرة مدرب 👔" },
+            { path: "بيسكارا ➔ أتالانتا ➔ ليتشي ➔ فيورنتينا ➔ باليرمو ➔ إنتر ميلان ➔ أتالانتا", ans: "جان بييرو غاسبيريني (Gian Piero Gasperini)", cat: "مسيرة مدرب 👔" },
+            { path: "غوادالاخارا ➔ منتخب المكسيك ➔ أتلتيكو مدريد ➔ مايوركا ➔ أوساسونا ➔ خيتافي", ans: "خافيير أغيري (Javier Aguirre)", cat: "مسيرة مدرب 👔" },
+            { path: "موناكو ➔ منتخب فرنسا ➔ يوفنتوس ➔ مارسيليا ➔ منتخب فرنسا", ans: "ديدييه ديشان (Didier Deschamps)", cat: "مسيرة مدرب 👔" },
+            { path: "ليل ➔ نانت ➔ نيس ➔ باريس سان جيرمان ➔ الدحيل", ans: "كريستوف غالتييه (Christophe Galtier)", cat: "مسيرة مدرب 👔" },
+            { path: "فيردر بريمن ➔ بايرن ميونخ ➔ منتخب ألمانيا ➔ المكسيك ➔ النمسا ➔ منتخب الولايات المتحدة", ans: "يورغن كلينسمان (Jürgen Klinsmann)", cat: "مسيرة مدرب 👔" },
+            { path: "بورتو ➔ براغا ➔ سبورتينغ لشبونة ➔ فلامينغو ➔ الهلال ➔ فنربخشة ➔ الهلال", ans: "جورجي جيسوس (Jorge Jesus)", cat: "مسيرة مدرب 👔" },
+            { path: "بنيارول ➔ إلشي ➔ بوكا جونيورز ➔ فياريال ➔ ريال مدريد ➔ مالقا ➔ مانشستر سيتي ➔ ريال بيتيس", ans: "مانويل بيليغريني (Manuel Pellegrini)", cat: "مسيرة مدرب 👔" },
+            { path: "بانيونيوس ➔ أثينا ➔ أولمبياكوس ➔ إسبانيول ➔ أتلتيك بيلباو ➔ برشلونة ➔ بشكتاش ➔ منتخب اليونان", ans: "إرنستو فالفيردي (Ernesto Valverde)", cat: "مسيرة مدرب 👔" },
+            { path: "آيندهوفن ➔ منتخب هولندا ➔ أستراليا ➔ روسيا ➔ تشيلسي ➔ تركيا ➔ تشيلسي", ans: "غوس هيدينك (Guus Hiddink)", cat: "مسيرة مدرب 👔" },
+            { path: "سبورتينغ خيخون ➔ روما ➔ سيلتا فيغو ➔ برشلونة ➔ منتخب إسبانيا ➔ باريس سان جيرمان", ans: "لويس إنريكي (Luis Enrique)", cat: "مسيرة مدرب 👔" },
+            { path: "فيرونا ➔ بريشيا ➔ روما ➔ فيورنتينا ➔ إيه سي ميلان ➔ يوفنتوس ➔ إنتر ميلان ➔ منتخب إيطاليا ➔ غلاطة سراي", ans: "تشيزاري برانديلي (Cesare Prandelli)", cat: "مسيرة مدرب 👔" },
+            { path: "هوفنهايم ➔ آر بي لايبزيغ ➔ بايرن ميونخ ➔ منتخب ألمانيا", ans: "جوليان ناغلسمان (Julian Nagelsmann)", cat: "مسيرة مدرب 👔" },
+            { path: "شالكة ➔ هوفنهايم ➔ آر بي لايبزيغ ➔ مانشستر يونايتد ➔ منتخب النمسا", ans: "رالف رانغنيك (Ralf Rangnick)", cat: "مسيرة مدرب 👔" },
+            { path: "كولن ➔ شتوتغارت ➔ باير ليفركوزن ➔ منتخب ألمانيا ➔ بايرن ميونخ ➔ المنتخب العماني", ans: "كريستوف داوم (Christoph Daum)", cat: "مسيرة مدرب 👔" },
+            { path: "بورتو ➔ أولمبياكوس ➔ باناثينايكوس ➔ بنفيكا ➔ PAOK ➔ منتخب البرتغال ➔ بشكتاش", ans: "فرناندو سانتوس (Fernando Santos)", cat: "مسيرة مدرب 👔" },
+            { path: "بارما ➔ فيورنتينا ➔ باري ➔ أتالانتا ➔ سامبدوريا ➔ روما ➔ إيه سي ميلان ➔ تورينو ➔ النصر ➔ إنتر ميلان", ans: "ستيفانو بيولي (Stefano Pioli)", cat: "مسيرة مدرب 👔" },
+            { path: "كالياري ➔ نيس ➔ ستراسبورغ ➔ ستاد رين ➔ نانت ➔ ليون ➔ منتخب الكاميرون", ans: "بول لو غوين (Paul Le Guen)", cat: "مسيرة مدرب 👔" },
+            { path: "أورال ➔ كراسنودار ➔ تسسكا موسكو ➔ منتخب روسيا ➔ هال سيتي ➔ فيتيس آرهنيم", ans: "ليونيد سلوتسكي (Leonid Slutsky)", cat: "مسيرة مدرب 👔" },
+            { path: "فارزيم ➔ براغا ➔ فيتوريا جيماريش ➔ النصر ➔ الشباب ➔ بني ياس ➔ بوتافوغو ➔ النصر", ans: "لويس كاسترو (Luís Castro)", cat: "مسيرة مدرب 👔" }
+        ];
+
+        const randomDistractors = [
+            "بيليه (Pelé)", "دييغو مارادونا (Diego Maradona)", "زين الدين زيدان (Zinedine Zidane)",
+            "رونالدينيو (Ronaldinho)", "رونالدو الظاهرة (Ronaldo Nazário)", "يوهان كرويف (Johan Cruyff)",
+            "فرانتس بكنباور (Franz Beckenbauer)", "ميشيل بلاتيني (Michel Platini)", "باولو مالديني (Paolo Maldini)",
+            "ماركو فان باستن (Marco van Basten)", "تييري هنري (Thierry Henry)", "أندريا بيرلو (Andrea Pirlo)",
+            "تشافي هيرنانديز (Xavi Hernández)", "أندريس إنييستا (Andrés Iniesta)", "ستيفن جيرارد (Steven Gerrard)",
+            "فرانك لامبارد (Frank Lampard)", "بول سكولز (Paul Scholes)", "باتريك فييرا (Patrick Vieira)",
+            "ديفيد بيكهام (David Beckham)", "روي كين (Roy Keane)", "إيكر كاسياس (Iker Casillas)",
+            "جانلويجي بوفون (Gianluigi Buffon)", "أوليفر كان (Oliver Kahn)", "كارليس بويول (Carles Puyol)",
+            "سيرخيو راموس (Sergio Ramos)", "روبيرتو كارلوس (Roberto Carlos)", "كافو (Cafu)",
+            "خافيير زانيتي (Javier Zanetti)", "أليساندرو نيستا (Alessandro Nesta)", "فابيو كانافارو (Fabio Cannavaro)",
+            "كاكا (Kaká)", "ريفالدو (Rivaldo)", "روماريو (Romario)", "غابرييل باتيستوتا (Gabriel Batistuta)",
+            "ألان شيرر (Alan Shearer)", "رود خوليت (Ruud Gullit)", "فرانك رايكارد (Frank Rijkaard)",
+            "لوتار ماتيوس (Lothar Matthäus)", "أوزيبيو (Eusébio)", "جورج بست (George Best)",
+            "دينيس بيركامب (Dennis Bergkamp)", "رود فان نيستلروي (Ruud van Nistelrooy)", "سيرخيو أغويرو (Sergio Agüero)",
+            "واين روني (Wayne Rooney)", "جاري لينكر (Gary Lineker)", "كلارنس سيدورف (Clarence Seedorf)",
+            "دافيد فييا (David Villa)", "فرناندو توريس (Fernando Torres)", "ليونيل ميسي (Lionel Messi)",
+            "كريستيانو رونالدو (Cristiano Ronaldo)", "كيليان إمبابي (Kylian Mbappé)", "إرلينغ هالاند (Erling Haaland)",
+            "نيمار جونيور (Neymar Jr.)", "كيفين دي بروين (Kevin De Bruyne)", "محمد صلاح (Mohamed Salah)",
+            "لوكا مودريتش (Luka Modrić)", "روبرت ليفاندوفسكي (Robert Lewandowski)", "فينيسيوس جونيور (Vinícius Júnior)",
+            "جود بيلينغهام (Jude Bellingham)", "هاري كين (Harry Kane)", "فيرجيل فان دايك (Virgil van Dijk)",
+            "مانويل نوير (Manuel Neuer)", "أليسون بيكر (Alisson Becker)", "تيبو كورتوا (Thibaut Courtois)",
+            "إلكاي غوندوغان (İlkay Gündoğan)", "رودري (Rodri)", "برناردو سيلفا (Bernardo Silva)",
+            "أنطوان غريزمان (Antoine Griezmann)", "سون هيونغ مين (Son Heung-min)", "لاوتارو مارتينيز (Lautaro Martínez)",
+            "خوليان ألفاريز (Julián Álvarez)", "بوكايو ساكا (Bukayo Saka)", "فيل فودين (Phil Foden)",
+            "جمال موسيالا (Jamal Musiala)", "فلوريان فيرتز (Florian Wirtz)", "بيدري (Pedri)",
+            "جافي (Gavi)", "لامين يامال (Lamine Yamal)", "أشرف حكيمي (Achraf Hakimi)",
+            "تيو هرنانديز (Theo Hernández)", "ماركينيوس (Marquinhos)", "روبن دياز (Rúben Dias)",
+            "أوريليين تشواميني (Aurelien Tchouaméni)", "إدواردو كامافينغا (Eduardo Camavinga)",
+            "فالفيردي (Federico Valverde)", "رافاييل لياو (Rafael Leão)", "فيكتور أوسيمين (Victor Osimhen)",
+            "ألكسندر أرنولد (Trent Alexander-Arnold)", "أندرو روبرتسون (Andrew Robertson)",
+            "يوشكو غفارديول (Joško Gvardiol)", "دوشان فلاهوفيتش (Dušan Vlahović)", "إنزو فرنانديز (Enzo Fernández)",
+            "مارتن أوديغارد (Martin Ødegaard)", "خفيشا كفاراتسخيليا (Khvicha Kvaratskhelia)"
+        ];
+
+        // State Variables
+        let targetScore = 3;
+        let playerCount = 2;
+        let players = [];
+        let currentTurnIndex = 0;
+        let questionPool = [];
+        let currentQuestion = null;
+        let isAnsweringBlocked = false;
+
+        // Navigation Helper
+        function goToScreen(screenId) {
+            document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+            document.getElementById(screenId).classList.add('active');
+        }
+
+        // Selection Handlers
+        function selectTargetScore(score, element) {
+            targetScore = score;
+            document.getElementById('custom-target').value = '';
+            element.parentElement.querySelectorAll('.select-card').forEach(c => c.classList.remove('selected'));
+            element.classList.add('selected');
+        }
+
+        function setCustomTarget(val) {
+            if (val && parseInt(val) > 0) {
+                targetScore = parseInt(val);
+                document.querySelectorAll('#screen-target .select-card').forEach(c => c.classList.remove('selected'));
+            }
+        }
+
+        function selectPlayerCount(count, element) {
+            playerCount = count;
+            element.parentElement.querySelectorAll('.select-card').forEach(c => c.classList.remove('selected'));
+            element.classList.add('selected');
+        }
+
+        function setupNamesInputs() {
+            const container = document.getElementById('names-container');
+            container.innerHTML = '';
+            for (let i = 1; i <= playerCount; i++) {
+                const group = document.createElement('div');
+                group.className = 'input-group';
+                group.innerHTML = `
+                    <label>اسم اللاعب ${i}:</label>
+                    <input type="text" id="player-name-${i}" class="input-field" value="اللاعب ${i}" placeholder="أدخل اسم اللاعب">
+                `;
+                container.appendChild(group);
+            }
+            goToScreen('screen-names');
+        }
+
+        // Shuffle Array
+        function shuffleArray(arr) {
+            return arr.sort(() => Math.random() - 0.5);
+        }
+
+        // Game Initialization
+        function startGame() {
+            players = [];
+            for (let i = 1; i <= playerCount; i++) {
+                const nameVal = document.getElementById(`player-name-${i}`).value.trim();
+                players.push({
+                    id: i,
+                    name: nameVal !== '' ? nameVal : `اللاعب ${i}`,
+                    score: 0
+                });
+            }
+
+            document.getElementById('display-target-score').innerText = targetScore;
+            currentTurnIndex = 0;
+            questionPool = shuffleArray([...rawQuestions]);
+
+            renderScoreboard();
+            loadNextQuestion();
+            goToScreen('screen-game');
+        }
+
+        function renderScoreboard() {
+            const sb = document.getElementById('scoreboard');
+            sb.innerHTML = '';
+            players.forEach((p, idx) => {
+                const card = document.createElement('div');
+                card.id = `player-card-${idx}`;
+                card.className = `player-card ${idx === currentTurnIndex ? 'active-turn' : ''}`;
+                card.innerHTML = `
+                    <div class="player-name">${p.name}</div>
+                    <div class="player-score" id="score-val-${idx}">${p.score}</div>
+                    <div class="turn-badge">دورك الآن</div>
+                `;
+                sb.appendChild(card);
+            });
+        }
+
+        function updateTurnHighlight() {
+            players.forEach((_, idx) => {
+                const card = document.getElementById(`player-card-${idx}`);
+                if (idx === currentTurnIndex) {
+                    card.classList.add('active-turn');
+                } else {
+                    card.classList.remove('active-turn');
+                }
+            });
+        }
+
+        // Question Handling
+        function loadNextQuestion() {
+            if (questionPool.length === 0) {
+                questionPool = shuffleArray([...rawQuestions]);
+            }
+            
+            currentQuestion = questionPool.pop();
+            document.getElementById('question-cat').innerText = currentQuestion.cat;
+            
+            // Format path with colored arrows
+            const formattedPath = currentQuestion.path.replace(/➔/g, '<span class="arrow-icon">➔</span>');
+            document.getElementById('career-path').innerHTML = formattedPath;
+
+            // Generate 4 Options (1 correct + 3 random distractors)
+            let options = [currentQuestion.ans];
+            const availableDistractors = randomDistractors.filter(d => d !== currentQuestion.ans);
+            const shuffledDistractors = shuffleArray(availableDistractors);
+
+            for (let i = 0; i < 3; i++) {
+                options.push(shuffledDistractors[i]);
+            }
+
+            options = shuffleArray(options);
+
+            const grid = document.getElementById('options-grid');
+            grid.innerHTML = '';
+            options.forEach(opt => {
+                const btn = document.createElement('button');
+                btn.className = 'btn option-btn';
+                btn.innerText = opt;
+                btn.onclick = () => handleAnswer(opt, btn);
+                grid.appendChild(btn);
+            });
+
+            isAnsweringBlocked = false;
+        }
+
+        function handleAnswer(selectedOpt, btnElement) {
+            if (isAnsweringBlocked) return;
+
+            if (selectedOpt === currentQuestion.ans) {
+                // Correct Answer
+                isAnsweringBlocked = true;
+                btnElement.style.background = '#22c55e';
+                btnElement.style.borderColor = '#22c55e';
+
+                players[currentTurnIndex].score += 1;
+                document.getElementById(`score-val-${currentTurnIndex}`).innerText = players[currentTurnIndex].score;
+
+                // Check Win Condition
+                if (players[currentTurnIndex].score >= targetScore) {
+                    setTimeout(() => {
+                        triggerWin(players[currentTurnIndex]);
+                    }, 600);
+                    return;
+                }
+
+                // Next player's turn & new question
+                setTimeout(() => {
+                    currentTurnIndex = (currentTurnIndex + 1) % players.length;
+                    updateTurnHighlight();
+                    loadNextQuestion();
+                }, 800);
+
+            } else {
+                // Wrong Answer
+                isAnsweringBlocked = true;
+                btnElement.style.background = '#ef4444';
+                btnElement.style.borderColor = '#ef4444';
+
+                // Flash active player card red animation
+                const activeCard = document.getElementById(`player-card-${currentTurnIndex}`);
+                activeCard.classList.add('wrong-flash');
+                setTimeout(() => activeCard.classList.remove('wrong-flash'), 600);
+
+                // Pass question to NEXT player (turn shifts, question stays)
+                setTimeout(() => {
+                    currentTurnIndex = (currentTurnIndex + 1) % players.length;
+                    updateTurnHighlight();
+                    btnElement.style.background = 'rgba(255, 255, 255, 0.05)';
+                    btnElement.style.borderColor = 'rgba(124, 58, 237, 0.3)';
+                    isAnsweringBlocked = false;
+                }, 700);
+            }
+        }
+
+        // Winner Celebration & Confetti
+        function triggerWin(winner) {
+            document.getElementById('winner-name').innerText = winner.name;
+            document.getElementById('final-score').innerText = winner.score;
+            goToScreen('screen-winner');
+            startConfetti();
+        }
+
+        function resetGame() {
+            stopConfetti();
+            goToScreen('screen-welcome');
+        }
+
+        // Simple Confetti Animation
+        let confettiInterval = null;
+        function startConfetti() {
+            const canvas = document.getElementById('confetti');
+            const ctx = canvas.getContext('2d');
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+
+            const particles = [];
+            const colors = ['#7c3aed', '#fbbf24', '#ef4444', '#3b82f6', '#10b981'];
+
+            for (let i = 0; i < 120; i++) {
+                particles.push({
+                    x: Math.random() * canvas.width,
+                    y: Math.random() * canvas.height - canvas.height,
+                    size: Math.random() * 8 + 4,
+                    color: colors[Math.floor(Math.random() * colors.length)],
+                    vy: Math.random() * 3 + 2,
+                    vx: Math.random() * 2 - 1
+                });
+            }
+
+            function render() {
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                particles.forEach(p => {
+                    p.y += p.vy;
+                    p.x += p.vx;
+                    if (p.y > canvas.height) p.y = -10;
+                    ctx.fillStyle = p.color;
+                    ctx.fillRect(p.x, p.y, p.size, p.size);
+                });
+            }
+
+            confettiInterval = setInterval(render, 20);
+        }
+
+        function stopConfetti() {
+            if (confettiInterval) clearInterval(confettiInterval);
+            const canvas = document.getElementById('confetti');
+            const ctx = canvas.getContext('2d');
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+        }
+    </script>
+</body>
+</html>
